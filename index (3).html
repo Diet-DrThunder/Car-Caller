@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Car Caller</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --accent: #2563eb;
+    --accent-dim: rgba(37,99,235,0.1);
+    --green: #16a34a;
+    --green-dim: #dcfce7;
+    --red-c: #dc2626;
+    --red-dim: #fee2e2;
+
+    --bg: #f5f5f4;
+    --surface: #ffffff;
+    --surface2: #f0efed;
+    --border: #e5e5e3;
+    --text: #1c1c1a;
+    --text-muted: #78716c;
+    --header-bg: #1c1c1a;
+    --header-text: #fafaf9;
+    --score-bg: rgba(255,255,255,0.08);
+    --score-border: rgba(255,255,255,0.14);
+    --divider: #e5e5e3;
+    --select-bg: #f5f5f4;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 4px 16px rgba(0,0,0,0.04);
+    --row-bg: #f5f5f4;
+    --row-actual: #eeecea;
+  }
+
+  [data-theme="dark"] {
+    --bg: #111110;
+    --surface: #1c1c1a;
+    --surface2: #232320;
+    --border: #2e2e2b;
+    --text: #fafaf9;
+    --text-muted: #a8a29e;
+    --header-bg: #0c0c0b;
+    --header-text: #fafaf9;
+    --score-bg: rgba(255,255,255,0.06);
+    --score-border: rgba(255,255,255,0.1);
+    --divider: #2e2e2b;
+    --select-bg: #232320;
+    --shadow: 0 1px 3px rgba(0,0,0,0.3), 0 4px 16px rgba(0,0,0,0.2);
+    --row-bg: #232320;
+    --row-actual: #2a2a27;
+    --green-dim: rgba(22,163,74,0.15);
+    --red-dim: rgba(220,38,38,0.15);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    transition: background 0.2s, color 0.2s;
+  }
+
+  header {
+    background: var(--header-bg);
+    padding: 13px 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.95rem;
+    color: var(--header-text);
+    letter-spacing: 1px;
+    opacity: 0.85;
+  }
+  .logo em { color: #60a5fa; font-style: normal; }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .scoreboard { display: flex; gap: 7px; }
+
+  .score-pill {
+    background: var(--score-bg);
+    border: 1px solid var(--score-border);
+    border-radius: 7px;
+    padding: 4px 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 66px;
+  }
+
+  .score-label {
+    font-size: 0.58rem;
+    font-weight: 700;
+    color: #64748b;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .score-value {
+    font-family: 'DM Mono', monospace;
+    font-size: 1.4rem;
+    color: var(--header-text);
+    line-height: 1.2;
+  }
+
+  .score-value.pop {
+    animation: scorePop 0.35s cubic-bezier(.36,.07,.19,.97);
+  }
+
+  @keyframes scorePop {
+    0%   { transform: scale(1); }
+    40%  { transform: scale(1.35); color: #60a5fa; }
+    100% { transform: scale(1); }
+  }
+
+  .icon-btn {
+    background: var(--score-bg);
+    border: 1px solid var(--score-border);
+    border-radius: 7px;
+    width: 34px; height: 34px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    font-size: 0.95rem;
+    color: var(--header-text);
+    transition: background 0.15s;
+    flex-shrink: 0;
+  }
+  .icon-btn:hover { background: rgba(255,255,255,0.14); }
+
+  .text-btn {
+    background: transparent;
+    border: 1px solid var(--score-border);
+    border-radius: 7px;
+    padding: 5px 13px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #64748b;
+    cursor: pointer;
+    letter-spacing: 0.3px;
+    transition: border-color 0.15s, color 0.15s;
+  }
+  .text-btn:hover { border-color: #60a5fa; color: #60a5fa; }
+
+  /* Main layout */
+  .main {
+    max-width: 700px;
+    margin: 0 auto;
+    padding: 26px 16px 60px;
+  }
+
+  .car-counter {
+    text-align: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--text-muted);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 18px;
+  }
+
+  .card {
+    background: var(--surface);
+    border-radius: 10px;
+    padding: 20px;
+    box-shadow: var(--shadow);
+    margin-bottom: 10px;
+    border: 1px solid var(--border);
+    transition: background 0.2s, border-color 0.2s;
+  }
+
+  .card-title {
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 14px;
+  }
+
+  .player-row {
+    display: grid;
+    grid-template-columns: 1fr 1px 1fr;
+  }
+
+  .player-block {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    padding: 0 18px;
+  }
+  .player-block:first-child { padding-left: 0; }
+  .player-block:last-child  { padding-right: 0; }
+
+  .player-name {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .col-div {
+    background: var(--divider);
+    width: 1px;
+    margin: 0 2px;
+  }
+
+  .guess-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  label {
+    font-size: 0.58rem;
+    font-weight: 600;
+    letter-spacing: 1.8px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  select {
+    width: 100%;
+    padding: 7px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 500;
+    background: var(--select-bg);
+    color: var(--text);
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%2378716c' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 9px center;
+    padding-right: 26px;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  select:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-dim);
+  }
+  select:disabled { opacity: 0.45; cursor: default; }
+
+  .actual-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 11px;
+  }
+
+  /* Buttons */
+  .action-btn {
+    width: 100%;
+    padding: 11px 18px;
+    border-radius: 7px;
+    border: none;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: transform 0.1s, box-shadow 0.1s;
+    margin-top: 6px;
+    letter-spacing: 0.2px;
+  }
+  .action-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+  .action-btn:active { transform: none; box-shadow: none; }
+
+  .btn-score { background: var(--accent); color: #fff; }
+  .btn-next  { background: var(--surface2); color: var(--text); border: 1px solid var(--border); display: none; }
+
+  /* Results */
+  #resultsCard { display: none; margin-top: 10px; }
+
+  .results-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .result-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 11px;
+    border-radius: 7px;
+    background: var(--row-bg);
+    font-size: 0.85rem;
+  }
+
+  .result-cat {
+    font-size: 0.58rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    width: 48px;
+    flex-shrink: 0;
+  }
+
+  .result-player {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex: 1;
+    font-weight: 500;
+    min-width: 0;
+  }
+
+  .p-tag {
+    font-size: 0.58rem;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--accent);
+    opacity: 0.65;
+    flex-shrink: 0;
+  }
+
+  .p-val {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .result-sep {
+    width: 1px;
+    background: var(--divider);
+    align-self: stretch;
+    margin: 0 2px;
+    flex-shrink: 0;
+  }
+
+  .badge {
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    padding: 2px 7px;
+    border-radius: 99px;
+    flex-shrink: 0;
+  }
+  .hit  { background: var(--green-dim); color: var(--green); }
+  .miss { background: var(--red-dim);   color: var(--red-c); }
+
+  .actual-row {
+    padding: 8px 11px;
+    border-radius: 7px;
+    background: var(--row-actual);
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 1px;
+  }
+  .actual-row strong { color: var(--text); font-weight: 600; }
+
+  .totals-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 2px;
+  }
+
+  .total-box {
+    border-radius: 7px;
+    padding: 9px;
+    text-align: center;
+    background: var(--green-dim);
+  }
+
+  .total-label {
+    font-size: 0.58rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--green);
+    margin-bottom: 2px;
+  }
+
+  .total-pts {
+    font-family: 'DM Mono', monospace;
+    font-size: 1.5rem;
+    color: var(--green);
+    line-height: 1;
+  }
+
+  @media (max-width: 480px) {
+    .player-row { grid-template-columns: 1fr; }
+    .col-div { display: none; }
+    .player-block { padding: 0 !important; }
+    .actual-grid { grid-template-columns: 1fr; }
+    .logo { font-size: 0.82rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">CAR<em>CALLER</em></div>
+  <div class="header-right">
+    <div class="scoreboard">
+      <div class="score-pill">
+        <span class="score-label">P1</span>
+        <span class="score-value" id="scoreP1">0</span>
+      </div>
+      <div class="score-pill">
+        <span class="score-label">P2</span>
+        <span class="score-value" id="scoreP2">0</span>
+      </div>
+    </div>
+    <button class="icon-btn" onclick="toggleTheme()" id="themeBtn" title="Toggle theme">🌙</button>
+    <button class="text-btn" onclick="resetGame()">Reset</button>
+  </div>
+</header>
+
+<div class="main">
+  <div class="car-counter" id="carCounter">Car · 01</div>
+
+  <!-- Guesses -->
+  <div class="card">
+    <div class="card-title">Guesses</div>
+    <div class="player-row">
+      <div class="player-block">
+        <div class="player-name">Player 1</div>
+        <div class="guess-group">
+          <label>Color</label>
+          <select id="p1Color"><option value="">—</option></select>
+        </div>
+        <div class="guess-group">
+          <label>Brand</label>
+          <select id="p1Brand"><option value="">—</option></select>
+        </div>
+        <div class="guess-group">
+          <label>Type</label>
+          <select id="p1Type"><option value="">—</option></select>
+        </div>
+      </div>
+      <div class="col-div"></div>
+      <div class="player-block">
+        <div class="player-name">Player 2</div>
+        <div class="guess-group">
+          <label>Color</label>
+          <select id="p2Color"><option value="">—</option></select>
+        </div>
+        <div class="guess-group">
+          <label>Brand</label>
+          <select id="p2Brand"><option value="">—</option></select>
+        </div>
+        <div class="guess-group">
+          <label>Type</label>
+          <select id="p2Type"><option value="">—</option></select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Actual -->
+  <div class="card">
+    <div class="card-title">Actual Car</div>
+    <div class="actual-grid">
+      <div class="guess-group">
+        <label>Color</label>
+        <select id="actualColor"><option value="">—</option></select>
+      </div>
+      <div class="guess-group">
+        <label>Brand</label>
+        <select id="actualBrand"><option value="">—</option></select>
+      </div>
+      <div class="guess-group">
+        <label>Type</label>
+        <select id="actualType"><option value="">—</option></select>
+      </div>
+    </div>
+  </div>
+
+  <button class="action-btn btn-score" id="scoreBtn" onclick="scoreRound()">Score This Car</button>
+  <button class="action-btn btn-next"  id="nextBtn"  onclick="nextCar()">Next Car →</button>
+
+  <!-- Results -->
+  <div class="card" id="resultsCard">
+    <div class="card-title">Results</div>
+    <div class="results-list" id="resultsPanel"></div>
+  </div>
+</div>
+
+<script>
+  const COLORS = ["White","Black","Grey","Other"];
+  const BRANDS = [
+    "Toyota","Honda","Ford","Chevrolet","Nissan","Jeep","RAM","GMC","Hyundai","Kia",
+    "Subaru","Volkswagen","BMW","Mercedes","Audi","Lexus","Tesla","Mazda",
+    "Dodge","Chrysler","Buick","Cadillac","Acura","Infiniti","Volvo","Land Rover",
+    "Porsche","Lincoln","Other"
+  ];
+  const TYPES = ["SUV","Sedan","Pickup","Minivan","Other"];
+
+  let scores = { p1: 0, p2: 0 };
+  let carNum = 1;
+
+  function populate(id, arr) {
+    const sel = document.getElementById(id);
+    const first = sel.options[0];
+    sel.innerHTML = '';
+    sel.appendChild(first);
+    arr.forEach(v => {
+      const o = document.createElement('option');
+      o.value = v; o.textContent = v;
+      sel.appendChild(o);
+    });
+  }
+
+  function init() {
+    ['p1Color','p2Color','actualColor'].forEach(id => populate(id, COLORS));
+    ['p1Brand','p2Brand','actualBrand'].forEach(id => populate(id, BRANDS));
+    ['p1Type','p2Type','actualType'].forEach(id => populate(id, TYPES));
+  }
+
+  const ALL_IDS = ['p1Color','p1Brand','p1Type','p2Color','p2Brand','p2Type','actualColor','actualBrand','actualType'];
+
+  function scoreRound() {
+    const actual = {
+      color: document.getElementById('actualColor').value,
+      brand: document.getElementById('actualBrand').value,
+      type:  document.getElementById('actualType').value,
+    };
+    if (!actual.color || !actual.brand || !actual.type) {
+      alert("Fill in all three Actual Car fields first.");
+      return;
+    }
+    const p1 = {
+      color: document.getElementById('p1Color').value,
+      brand: document.getElementById('p1Brand').value,
+      type:  document.getElementById('p1Type').value,
+    };
+    const p2 = {
+      color: document.getElementById('p2Color').value,
+      brand: document.getElementById('p2Brand').value,
+      type:  document.getElementById('p2Type').value,
+    };
+
+    let p1pts = 0, p2pts = 0;
+    const cats = [
+      { key: 'color', label: 'Color' },
+      { key: 'brand', label: 'Brand' },
+      { key: 'type',  label: 'Type'  },
+    ];
+
+    let html = '';
+    cats.forEach(({ key, label }) => {
+      const h1 = p1[key] && p1[key] === actual[key];
+      const h2 = p2[key] && p2[key] === actual[key];
+      if (h1) p1pts += 5;
+      if (h2) p2pts += 5;
+      html += `
+        <div class="result-row">
+          <span class="result-cat">${label}</span>
+          <div class="result-player">
+            <span class="p-tag">P1</span>
+            <span class="p-val">${p1[key] || '—'}</span>
+            <span class="badge ${h1 ? 'hit' : 'miss'}">${h1 ? '+5' : 'miss'}</span>
+          </div>
+          <div class="result-sep"></div>
+          <div class="result-player">
+            <span class="p-tag">P2</span>
+            <span class="p-val">${p2[key] || '—'}</span>
+            <span class="badge ${h2 ? 'hit' : 'miss'}">${h2 ? '+5' : 'miss'}</span>
+          </div>
+        </div>`;
+    });
+
+    html += `
+      <div class="actual-row">
+        <span>Actual:</span>
+        <strong>${actual.color} · ${actual.brand} · ${actual.type}</strong>
+      </div>
+      <div class="totals-row">
+        <div class="total-box">
+          <div class="total-label">Player 1</div>
+          <div class="total-pts">+${p1pts}</div>
+        </div>
+        <div class="total-box">
+          <div class="total-label">Player 2</div>
+          <div class="total-pts">+${p2pts}</div>
+        </div>
+      </div>`;
+
+    scores.p1 += p1pts;
+    scores.p2 += p2pts;
+    animateScore('scoreP1', scores.p1);
+    animateScore('scoreP2', scores.p2);
+
+    document.getElementById('resultsPanel').innerHTML = html;
+    document.getElementById('resultsCard').style.display = 'block';
+    document.getElementById('scoreBtn').style.display = 'none';
+    document.getElementById('nextBtn').style.display = 'flex';
+    ALL_IDS.forEach(id => document.getElementById(id).disabled = true);
+  }
+
+  function animateScore(id, val) {
+    const el = document.getElementById(id);
+    el.textContent = val;
+    el.classList.remove('pop');
+    void el.offsetWidth;
+    el.classList.add('pop');
+  }
+
+  function nextCar() {
+    carNum++;
+    document.getElementById('carCounter').textContent = `Car · ${String(carNum).padStart(2,'0')}`;
+    ALL_IDS.forEach(id => {
+      const el = document.getElementById(id);
+      el.value = '';
+      el.disabled = false;
+    });
+    document.getElementById('resultsCard').style.display = 'none';
+    document.getElementById('scoreBtn').style.display = 'flex';
+    document.getElementById('nextBtn').style.display = 'none';
+  }
+
+  function resetGame() {
+    if (!confirm('Reset scores and start over?')) return;
+    scores = { p1: 0, p2: 0 };
+    carNum = 1;
+    document.getElementById('scoreP1').textContent = '0';
+    document.getElementById('scoreP2').textContent = '0';
+    document.getElementById('carCounter').textContent = 'Car · 01';
+    nextCar();
+  }
+
+  // Theme
+  const htmlEl = document.documentElement;
+  const themeBtn = document.getElementById('themeBtn');
+  const saved = localStorage.getItem('carcaller-theme');
+  if (saved) {
+    htmlEl.setAttribute('data-theme', saved);
+    themeBtn.textContent = saved === 'dark' ? '☀️' : '🌙';
+  }
+  function toggleTheme() {
+    const dark = htmlEl.getAttribute('data-theme') === 'dark';
+    const next = dark ? 'light' : 'dark';
+    htmlEl.setAttribute('data-theme', next);
+    themeBtn.textContent = next === 'dark' ? '☀️' : '🌙';
+    localStorage.setItem('carcaller-theme', next);
+  }
+
+  init();
+</script>
+</body>
+</html>
